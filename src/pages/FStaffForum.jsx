@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function FStaffForum() {
   const [user, setUser] = useState(null);
@@ -35,6 +36,7 @@ export default function FStaffForum() {
   });
 
   const [uploadingImage, setUploadingImage] = useState(false);
+  const { toast } = useToast();
 
   const queryClient = useQueryClient();
 
@@ -93,10 +95,10 @@ export default function FStaffForum() {
     try {
       const url = await uploadPublicFile(file, `forum/${user?.id || "uploads"}`);
       setFormData({ ...formData, image_url: url });
-      alert(t("Image uploaded successfully!", "تم رفع الصورة بنجاح!"));
+      toast({ title: t("Image uploaded successfully!", "تم رفع الصورة بنجاح!"), duration: 2500 });
     } catch (error) {
       console.error("Error uploading image:", error);
-      alert(t("Failed to upload image. Please try again.", "فشل رفع الصورة. الرجاء المحاولة مرة أخرى."));
+      toast({ title: t("Failed to upload image. Please try again.", "فشل رفع الصورة. الرجاء المحاولة مرة أخرى."), variant: "destructive", duration: 3500 });
     } finally {
       setUploadingImage(false);
     }

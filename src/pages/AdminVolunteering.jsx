@@ -100,8 +100,12 @@ export default function AdminVolunteering() {
       queryClient.invalidateQueries({ queryKey: ['volunteerOpportunities'] });
       setIsDialogOpen(false);
       resetForm();
-      toast({ title: t("Opportunity created", "تم إنشاء الفرصة"), description: t("Saved successfully", "تم الحفظ بنجاح") });
+      toast({ title: t("Opportunity created", "تم إنشاء الفرصة"), description: t("Saved successfully", "تم الحفظ بنجاح"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Create volunteer opportunity error", error);
+      toast({ title: t("Could not create opportunity", "تعذر إنشاء الفرصة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const updateMutation = useMutation({
@@ -114,16 +118,24 @@ export default function AdminVolunteering() {
       setIsDialogOpen(false);
       setEditingOpportunity(null);
       resetForm();
-      toast({ title: t("Opportunity updated", "تم تحديث الفرصة"), description: t("Changes saved", "تم حفظ التغييرات") });
+      toast({ title: t("Opportunity updated", "تم تحديث الفرصة"), description: t("Changes saved", "تم حفظ التغييرات"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Update volunteer opportunity error", error);
+      toast({ title: t("Could not update opportunity", "تعذر تحديث الفرصة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => deleteVolunteerOpportunity(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['volunteerOpportunities'] });
-      toast({ title: t("Deleted", "تم الحذف"), description: t("Opportunity removed", "تم حذف الفرصة") });
+      toast({ title: t("Deleted", "تم الحذف"), description: t("Opportunity removed", "تم حذف الفرصة"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Delete volunteer opportunity error", error);
+      toast({ title: t("Could not delete opportunity", "تعذر حذف الفرصة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const updateApplicationMutation = useMutation({
@@ -139,22 +151,36 @@ export default function AdminVolunteering() {
           await checkAndAwardBadges(application.volunteer_id);
         }
       }
-      toast({ title: t("Application updated", "تم تحديث الطلب"), description: t("Status saved", "تم حفظ الحالة") });
+      toast({ title: t("Application updated", "تم تحديث الطلب"), description: t("Status saved", "تم حفظ الحالة"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Update volunteer application error", error);
+      toast({ title: t("Could not update application", "تعذر تحديث الطلب"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const createShiftMutation = useMutation({
     mutationFn: (data) => createVolunteerShift(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['volunteerShifts'] });
+      toast({ title: t("Shift created", "تم إنشاء الوردية"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Create shift error", error);
+      toast({ title: t("Could not create shift", "تعذر إنشاء الوردية"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const updateShiftMutation = useMutation({
     mutationFn: ({ id, data }) => updateVolunteerShift(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['volunteerShifts'] });
+      toast({ title: t("Shift updated", "تم تحديث الوردية"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Update shift error", error);
+      toast({ title: t("Could not update shift", "تعذر تحديث الوردية"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const resetForm = () => {

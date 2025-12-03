@@ -36,8 +36,7 @@ export default function HalaqaReminderService() {
           }
         }
       } catch (error) {
-        // User not authenticated or other error - silently skip
-        console.log("Halaqa reminder service: User not authenticated");
+        // Silent to avoid console spam for unauthenticated users
       }
     };
 

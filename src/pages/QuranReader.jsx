@@ -14,7 +14,6 @@ import {
   Home,
   Maximize2,
   Minimize2,
-  Download,
   Check
 } from "lucide-react";
 import {
@@ -36,7 +35,8 @@ export default function QuranReader() {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
   const [cachedPages, setCachedPages] = useState([]);
-  const [useHighRes, setUseHighRes] = useState(true);
+  const [imageVersion, setImageVersion] = useState(0);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const TOTAL_PAGES = 604;
 
@@ -56,10 +56,6 @@ export default function QuranReader() {
           setPageInput(String(currentUser.last_quran_page));
         }
 
-        // Load user's resolution preference
-        if (currentUser.quran_high_res !== undefined) {
-          setUseHighRes(currentUser.quran_high_res);
-        }
       } catch (error) {
         const savedLang = localStorage.getItem('guest_language') || 'en';
         setLanguage(savedLang);
@@ -74,14 +70,8 @@ export default function QuranReader() {
           setPageInput(lastPage);
         }
 
-        // Load resolution preference
-        const resPreference = localStorage.getItem('quran_high_res');
-        if (resPreference !== null) {
-          setUseHighRes(resPreference === 'true');
-        }
       }
 
-      // Load cached pages list
       setCachedPages(OfflineStorage.getCachedPages());
     };
     fetchUser();
@@ -97,16 +87,9 @@ export default function QuranReader() {
   const isRTL = language === "ar";
   const t = (en, ar) => language === "en" ? en : ar;
 
-  // Use smaller resolution images for better offline performance
+  const LOCAL_QURAN_BASE = "/quran-pages";
   const getImageUrl = (pageNum) => {
-    const paddedPage = String(pageNum).padStart(3, '0');
-    // High res (original PNG) vs lower res (smaller file size)
-    if (useHighRes) {
-      return `https://quran.ksu.edu.sa/ayat/images/png/${paddedPage}.png`;
-    } else {
-      // Using a smaller width parameter if available, or fallback to PNG
-      return `https://quran.ksu.edu.sa/ayat/images/png/${paddedPage}.png`;
-    }
+    return `${LOCAL_QURAN_BASE}/${pageNum}.png`;
   };
 
   const saveLastPage = async (page) => {
@@ -161,25 +144,10 @@ export default function QuranReader() {
     }
   };
 
-  const toggleResolution = async () => {
-    const newPref = !useHighRes;
-    setUseHighRes(newPref);
-    setImageLoading(true);
-    
-    if (user) {
-      try {
-        await updateCurrentUserProfile({ quran_high_res: newPref });
-      } catch (error) {
-        console.error("Error saving resolution preference:", error);
-      }
-    } else {
-      localStorage.setItem('quran_high_res', String(newPref));
-    }
-  };
-
   const handleImageLoad = () => {
     setImageLoading(false);
     setImageError(false);
+    setErrorMessage("");
     // Mark page as cached for offline
     OfflineStorage.markPageCached(currentPage);
     setCachedPages(prev => [...new Set([...prev, currentPage])]);
@@ -187,6 +155,8 @@ export default function QuranReader() {
 
   const handleImageError = () => {
     setImageLoading(false);
+    setErrorMessage(t("Unable to load this Quran page. The page file may be missing. Please contact the admin.", "تعذر تحميل صفحة القرآن هذه. قد يكون الملف مفقوداً. يرجى التواصل مع المسؤول."));
+    console.error("Failed to load local Quran page", currentPage, getImageUrl(currentPage));
     setImageError(true);
   };
 
@@ -230,15 +200,6 @@ export default function QuranReader() {
             <Button
               variant="outline"
               size="icon"
-              onClick={toggleResolution}
-              title={t("Toggle image quality", "تبديل جودة الصورة")}
-              className="dark:border-gray-600"
-            >
-              <Download className="w-5 h-5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
               onClick={() => setIsFullscreen(!isFullscreen)}
               className="dark:border-gray-600"
             >
@@ -246,20 +207,6 @@ export default function QuranReader() {
             </Button>
           </div>
         </div>
-
-        {/* Resolution Notice */}
-        {!useHighRes && (
-          <Card className="border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800">
-            <CardContent className="p-3">
-              <p className="text-sm text-blue-800 dark:text-blue-300">
-                {t(
-                  "📱 Lower resolution mode for faster loading and offline use. Tap the download icon to switch to high resolution.",
-                  "📱 وضع الدقة المنخفضة للتحميل الأسرع والاستخدام بدون اتصال. اضغط على أيقونة التنزيل للتبديل إلى الدقة العالية."
-                )}
-              </p>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Navigation Controls */}
         <Card className="dark:bg-gray-800 dark:border-gray-700">
@@ -386,17 +333,12 @@ export default function QuranReader() {
                 <div className="text-center p-6">
                   <BookOpen className="w-16 h-16 text-gray-400 mx-auto mb-4" />
                   <p className="text-gray-600 dark:text-gray-400 mb-4">
-                    {t(
-                      "Unable to load page. Please check your internet connection.",
-                      "غير قادر على تحميل الصفحة. يرجى التحقق من اتصالك بالإنترنت."
-                    )}
+                    {errorMessage || t("Unable to load this Quran page. The page file may be missing. Please contact the admin.", "تعذر تحميل صفحة القرآن هذه. قد يكون الملف مفقوداً. يرجى التواصل مع المسؤول.")}
                   </p>
                   <Button onClick={() => {
                     setImageLoading(true);
                     setImageError(false);
-                    // Force reload
-                    const img = new Image();
-                    img.src = getImageUrl(currentPage);
+                    setImageVersion((v) => v + 1); // force reload
                   }}>
                     {t("Retry", "إعادة المحاولة")}
                   </Button>
@@ -405,7 +347,7 @@ export default function QuranReader() {
             )}
             <div className={`relative ${isFullscreen ? 'h-full w-full flex items-center justify-center' : 'w-full'}`}>
               <img
-                src={getImageUrl(currentPage)}
+                src={`${getImageUrl(currentPage)}?v=${imageVersion}`}
                 alt={`${t("Quran Page", "صفحة القرآن")} ${currentPage}`}
                 className={`${isFullscreen ? 'max-h-full max-w-full object-contain' : 'w-full h-auto'} rounded-lg shadow-2xl`}
                 onLoad={handleImageLoad}
@@ -458,8 +400,8 @@ export default function QuranReader() {
           <CardContent className="p-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">
               {t(
-                "📖 This Quran is sourced from King Saud University's trusted Madani Mushaf. Pages you view are automatically cached for offline reading. Toggle image quality using the download icon for better offline performance.",
-                "📖 هذا القرآن من مصحف المدينة المعتمد من جامعة الملك سعود. يتم تخزين الصفحات التي تشاهدها تلقائياً للقراءة بدون اتصال. بدل جودة الصورة باستخدام أيقونة التنزيل لأداء أفضل بدون اتصال."
+                "📖 This Quran is sourced from King Saud University's trusted Madani Mushaf. Pages you view are automatically cached for offline reading.",
+                "📖 هذا القرآن من مصحف المدينة المعتمد من جامعة الملك سعود. يتم تخزين الصفحات التي تشاهدها تلقائياً للقراءة بدون اتصال."
               )}
             </p>
           </CardContent>

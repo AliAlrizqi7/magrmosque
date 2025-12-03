@@ -6,9 +6,10 @@ export function createPageUrl(pageName: string) {
 }
 
 export function getDashboardPath(role?: string | null, gender?: string | null) {
-    if (role === "admin") return "/AdminDashboard"
-    if (role === "imam") return "/ImamDashboard"
-    if (role === "staff" || role === "fstaff") return "/FStaffDashboard"
+    const r = (role || "").toLowerCase()
+    if (r === "admin") return "/AdminDashboard"
+    if (r === "imam") return "/ImamDashboard"
+    if (r === "staff" || r === "fstaff") return "/FStaffDashboard"
     if (gender === "female") return "/FemaleMemberDashboard"
     return "/MemberDashboard"
 }

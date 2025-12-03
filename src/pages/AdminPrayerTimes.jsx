@@ -11,12 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Clock, Save, Calendar, Copy, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { format, addDays, subDays } from "date-fns";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminPrayerTimes() {
   const [user, setUser] = useState(null);
   const [language, setLanguage] = useState("en");
   const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     date: selectedDate,
@@ -107,8 +109,12 @@ export default function AdminPrayerTimes() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['prayerTimesAdmin'] });
       queryClient.invalidateQueries({ queryKey: ['todayPrayerTimes'] });
-      alert(t("Prayer times saved successfully!", "تم حفظ أوقات الصلاة بنجاح!"));
+      toast({ title: t("Prayer times saved successfully!", "تم حفظ أوقات الصلاة بنجاح!"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Save prayer times error", error);
+      toast({ title: t("Could not save prayer times", "تعذر حفظ أوقات الصلاة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const copyYesterdayMutation = useMutation({
@@ -125,10 +131,10 @@ export default function AdminPrayerTimes() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['prayerTimesAdmin'] });
       refetch();
-      alert(t("Copied from yesterday!", "تم النسخ من الأمس!"));
+      toast({ title: t("Copied from yesterday!", "تم النسخ من الأمس!"), duration: 2500 });
     },
     onError: (error) => {
-      alert(error.message);
+      toast({ title: error.message || t("Could not copy times", "تعذر النسخ"), variant: "destructive", duration: 3500 });
     }
   });
 

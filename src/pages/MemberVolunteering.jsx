@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import VolunteerOnboarding from "../components/volunteer/VolunteerOnboarding";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function MemberVolunteering() {
   const [user, setUser] = useState(null);
@@ -32,6 +33,7 @@ export default function MemberVolunteering() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     message: "",
@@ -80,7 +82,12 @@ export default function MemberVolunteering() {
       setIsDialogOpen(false);
       setSelectedOpportunity(null);
       setFormData({ message: "", skills: "", availability: "" });
+      toast({ title: t("Application submitted", "تم إرسال الطلب"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Create volunteer application error", error);
+      toast({ title: t("Could not submit application", "تعذر إرسال الطلب"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const signUpForShiftMutation = useMutation({
@@ -112,8 +119,12 @@ export default function MemberVolunteering() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['availableShifts'] });
-      alert(t("Successfully signed up for shift", "تم التسجيل في الوردية بنجاح"));
+      toast({ title: t("Signed up for shift", "تم التسجيل في الوردية"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Sign up shift error", error);
+      toast({ title: t("Could not sign up for shift", "تعذر التسجيل في الوردية"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const handleOnboardingComplete = () => {

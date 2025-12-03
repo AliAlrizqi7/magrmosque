@@ -18,6 +18,7 @@ import { format } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ChatBox from "../components/chat/ChatBox";
 import MemberWeeklyPlanCreator from "../components/halaqa/MemberWeeklyPlanCreator";
+import { useToast } from "@/components/ui/use-toast";
 
 
 export default function MemberHalaqa() {
@@ -28,6 +29,7 @@ export default function MemberHalaqa() {
   const [selectedSessionForChat, setSelectedSessionForChat] = useState(null);
   const [chatRoomId, setChatRoomId] = useState(null);
   const [showPlanCreator, setShowPlanCreator] = useState(false);
+  const { toast } = useToast();
 
 
   useEffect(() => {
@@ -92,7 +94,15 @@ export default function MemberHalaqa() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myHalaqaSessions'] });
       queryClient.invalidateQueries({ queryKey: ['halaqaSessions'] });
+      toast({ title: t("Joined halaqa", "تم الانضمام للحلقة"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Join halaqa error", error);
+      const message = error?.message?.toLowerCase().includes("full")
+        ? t("Sorry, session is full", "عذراً، الحلقة ممتلئة")
+        : t("Could not join halaqa", "تعذر الانضمام للحلقة");
+      toast({ title: message, variant: "destructive", duration: 3500 });
+    }
   });
 
   // Derived state for upcoming joined sessions
@@ -158,7 +168,11 @@ END:VCALENDAR`;
     if (!user) return;
 
     if (session.current_participants >= session.max_participants) {
-      alert(t("Sorry, session is full", "عذراً، الحلقة ممتلئة"));
+      toast({
+        title: t("Sorry, session is full", "عذراً، الحلقة ممتلئة"),
+        variant: "destructive",
+        duration: 3000,
+      });
       return;
     }
 

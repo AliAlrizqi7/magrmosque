@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getCurrentUser ,updateCurrentUserProfile } from "@/services/authService"
+import { getCurrentUser ,updateCurrentUserProfile, resendVerificationEmail } from "@/services/authService"
 import { fetchPublicEvents } from "@/services/eventsService";
 import { fetchVolunteerApplications } from "@/services/volunteeringService";
 
@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { User, Save, Upload, Bell, Trophy, Heart, Award, MessageSquare, Calendar, BookMarked, Shield, Globe, TrendingUp, Zap } from "lucide-react";
+import { User, Save, Upload, Bell, Trophy, Heart, Award, MessageSquare, Calendar, BookMarked, Shield, Globe, TrendingUp, Zap, MailCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import PointsDisplay from "../components/engagement/PointsDisplay";
 import BadgeShowcase from "../components/engagement/BadgeShowcase";
 import NotificationPreferences from "../components/notifications/NotificationPreferences";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function MemberProfile() {
   const [user, setUser] = useState(null);
@@ -39,6 +40,7 @@ export default function MemberProfile() {
 
   const [newInterest, setNewInterest] = useState("");
   const [newExpertise, setNewExpertise] = useState("");
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -107,7 +109,7 @@ export default function MemberProfile() {
     mutationFn: (data) => updateCurrentUserProfile(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-      alert(t("Profile updated successfully!", "تم تحديث الملف الشخصي بنجاح!"));
+      toast({ title: t("Profile updated successfully!", "تم تحديث الملف الشخصي بنجاح!"), duration: 3000 });
     },
   });
 
@@ -168,6 +170,7 @@ export default function MemberProfile() {
 
   const totalHours = myApplications.reduce((sum, app) => sum + (app.hours_logged || 0), 0);
   const approvedApplications = myApplications.filter(app => app.status === 'approved').length;
+  const isVerified = user?.emailVerified || false;
 
   const getForumStatusBadge = () => {
     if (!forumMembership) {
@@ -227,15 +230,39 @@ export default function MemberProfile() {
                 <div>
                   <p className="font-bold text-blue-900">{t("Member Account", "حساب عضو")}</p>
                   <p className="text-sm text-blue-700">
-                    {user.verified
+                    {isVerified
                       ? t("Verified Account", "حساب موثق")
                       : t("Account Pending Verification", "الحساب في انتظار التحقق")}
                   </p>
                 </div>
               </div>
-              <Badge className={user.verified ? "bg-green-600 text-white" : "bg-yellow-600 text-white"}>
-                {user.verified ? t("VERIFIED", "موثق") : t("PENDING", "معلق")}
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge className={isVerified ? "bg-green-600 text-white" : "bg-yellow-600 text-white"}>
+                  {isVerified ? t("VERIFIED", "موثق") : t("PENDING", "معلق")}
+                </Badge>
+                {!isVerified && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        await resendVerificationEmail();
+                        toast({ title: t("Verification email sent", "تم إرسال بريد التحقق"), duration: 3000 });
+                      } catch (error) {
+                        toast({
+                          variant: "destructive",
+                          title: t("Failed to send", "فشل الإرسال"),
+                          description: error.message || t("Please try again.", "يرجى المحاولة مرة أخرى."),
+                          duration: 3500,
+                        });
+                      }
+                    }}
+                  >
+                    <MailCheck className="w-4 h-4 mr-2" />
+                    {t("Resend", "إعادة الإرسال")}
+                  </Button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>

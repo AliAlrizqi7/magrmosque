@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userData() {
+      return isSignedIn() ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data : null;
+    }
+
+    function hasRole(targetRoles) {
+      return isSignedIn() && userData() != null && targetRoles.hasAny([userData().role]);
+    }
+
+    function isAdmin() {
+      return hasRole(["admin"]);
+    }
+    function isImam() {
+      return hasRole(["imam"]);
+    }
+    function isStaff() {
+      return hasRole(["staff", "fstaff"]);
+    }
+    function isManager() {
+      return isAdmin() || isImam() || isStaff();
+    }
+    function isPrivileged() {
+      return isManager();
+    }
+
+    // Users
+    match /users/{uid} {
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow read, update, delete: if isSignedIn() && (request.auth.uid == uid || isPrivileged());
+    }
+
+    // Announcements (public read)
+    match /announcements/{id} {
+      allow read: if true;
+      allow create, update, delete: if isPrivileged();
+    }
+
+    // Events (public read)
+    match /events/{id} {
+      allow read: if true;
+      allow create, update, delete: if isPrivileged();
+    }
+
+    // Lectures (public read)
+    match /lectures/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() || isImam();
+    }
+
+    // Prayer Times (public read)
+    match /prayerTimes/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() || isImam();
+    }
+
+    // Halaqa
+    match /halaqaSessions/{id} {
+      allow read: if true;
+      allow create, update, delete: if isPrivileged();
+      match /students/{doc} {
+        allow read, write: if isPrivileged() || (isSignedIn() && request.auth.uid == doc);
+      }
+      match /attendance/{doc} {
+        allow read, write: if isPrivileged();
+      }
+      match /homeworkSubmissions/{doc} {
+        allow read: if isPrivileged() || isSignedIn();
+        allow write: if isSignedIn();
+      }
+      match /studentProgress/{doc} {
+        allow read, write: if isPrivileged();
+      }
+      match /certificates/{doc} {
+        allow read: if isPrivileged() || isSignedIn();
+        allow write: if isPrivileged();
+      }
+    }
+
+    // Volunteering
+    match /volunteerOpportunities/{id} {
+      allow read: if true;
+      allow create, update, delete: if isPrivileged();
+    }
+    match /volunteerApplications/{id} {
+      allow read: if isPrivileged() || (isSignedIn() && request.auth.uid == resource.data.volunteer_id);
+      allow create: if isSignedIn();
+      allow update, delete: if isPrivileged() || (isSignedIn() && request.auth.uid == resource.data.volunteer_id);
+    }
+
+    // Forum
+    match /forumTopics/{topicId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isPrivileged();
+      match /posts/{postId} {
+        allow read: if true;
+        allow create: if isSignedIn();
+        allow update, delete: if isPrivileged() || (isSignedIn() && request.auth.uid == resource.data.userId);
+      }
+    }
+    match /forumReports/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /forumModerationLogs/{id} {
+      allow read, write: if isPrivileged();
+    }
+
+    // Messaging
+    match /messages/{id} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if isSignedIn() && (
+        request.auth.uid == resource.data.sender_id ||
+        request.auth.uid == resource.data.recipient_id ||
+        isPrivileged()
+      );
+    }
+    match /chats/{chatId} {
+      allow read, write: if isSignedIn();
+      match /messages/{messageId} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Appointments
+    match /appointments/{id} {
+      allow read: if isPrivileged() || (isSignedIn() && request.auth.uid == resource.data.user_id);
+      allow create: if isSignedIn();
+      allow update, delete: if isPrivileged() || (isSignedIn() && request.auth.uid == resource.data.user_id);
+    }
+
+    // Feedback
+    match /feedback/{id} {
+      allow read: if isAdmin() || isStaff() || isImam();
+      allow create: if true;
+      allow update, delete: if isManager();
+    }
+
+    // Assessments
+    match /assessments/{id} {
+      allow read, write: if isPrivileged();
+    }
+
+    // Notifications
+    match /notifications/{id} {
+      allow read, update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // App settings
+    match /appSettings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

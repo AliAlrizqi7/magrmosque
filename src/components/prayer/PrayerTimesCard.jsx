@@ -1,13 +1,13 @@
 
 import React, { useState, useEffect } from "react";
 import { getCurrentUser ,updateCurrentUserProfile } from "@/services/authService"
-import { fetchPrayerTimesByDate } from "@/services/prayerTimesService";
+import { fetchPrayerTimesByDate, createOrUpdatePrayerTimes } from "@/services/prayerTimesService";
 
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, Bell, BellOff, MapPin, Navigation, WifiOff, Settings } from "lucide-react";
+import { Clock, Bell, BellOff, WifiOff, Settings, RefreshCcw } from "lucide-react";
 import { format } from "date-fns";
 import {
   Dialog,
@@ -15,15 +15,49 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import NearbyMosquesFinder from "./NearbyMosquesFinder";
 import PrayerNotificationSettings from "./PrayerNotificationSettings"; // Assuming this component exists
 import { OfflineStorage } from "@/components/offline/OfflineManager";
+
+const ROCKFORD_COORDS = { lat: 42.2711, lng: -89.093995 };
+
+async function fetchAladhanForToday(date) {
+  const ts = Math.floor(date.getTime() / 1000);
+  const url = `https://api.aladhan.com/v1/timings/${ts}?latitude=${ROCKFORD_COORDS.lat}&longitude=${ROCKFORD_COORDS.lng}&method=2&school=1`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Aladhan fetch failed ${res.status}`);
+  const json = await res.json();
+  if (json.code !== 200) throw new Error("Aladhan response error");
+  const timings = json.data?.timings || {};
+  const clean = (val) => (val ? val.replace(" (CDT)", "").replace(" (CST)", "") : null);
+  const base = {
+    fajr: clean(timings.Fajr),
+    dhuhr: clean(timings.Dhuhr),
+    asr: clean(timings.Asr),
+    maghrib: clean(timings.Maghrib),
+    isha: clean(timings.Isha),
+    sunrise: clean(timings.Sunrise),
+  };
+  // Duplicate to adhan/iqama fields so UI has values
+  return {
+    ...base,
+    fajr_adhan: base.fajr,
+    fajr_iqama: base.fajr,
+    dhuhr_adhan: base.dhuhr,
+    dhuhr_iqama: base.dhuhr,
+    asr_adhan: base.asr,
+    asr_iqama: base.asr,
+    maghrib_adhan: base.maghrib,
+    maghrib_iqama: base.maghrib,
+    isha_adhan: base.isha,
+    isha_iqama: base.isha,
+    sunrise_time: base.sunrise,
+  };
+}
 
 export default function PrayerTimesCard({ language = "en" }) {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [user, setUser] = useState(null);
   const [reminders, setReminders] = useState({}); // Changed initial state to empty object
-  const [showNearbyMosques, setShowNearbyMosques] = useState(false);
   const [showSettings, setShowSettings] = useState(false); // New state for settings dialog
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [cachedData, setCachedData] = useState(null);
@@ -38,10 +72,8 @@ export default function PrayerTimesCard({ language = "en" }) {
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
-    
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
@@ -65,7 +97,7 @@ export default function PrayerTimesCard({ language = "en" }) {
     fetchUser();
   }, []);
 
-  const { data: prayerTimes, isLoading } = useQuery({
+  const { data: prayerTimes, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['todayPrayerTimes'],
     queryFn: async () => {
       const today = format(new Date(), 'yyyy-MM-dd');
@@ -74,15 +106,36 @@ export default function PrayerTimesCard({ language = "en" }) {
       if (isOnline) {
         try {
           const todayTimes = await fetchPrayerTimesByDate(today);
+          setIsOnline(true);
           
           // Cache the data
           if (todayTimes) {
             OfflineStorage.savePrayerTimes(today, todayTimes);
           }
           
-          return todayTimes;
+          if (todayTimes) return todayTimes;
+
+          // If missing in Firestore, fetch external timings for Rockford and seed
+          const external = await fetchAladhanForToday(new Date());
+          if (external?.fajr && external?.dhuhr) {
+            const saved = await createOrUpdatePrayerTimes(today, external, null);
+            OfflineStorage.savePrayerTimes(today, saved);
+            return saved;
+          }
         } catch (error) {
           console.error("Error fetching prayer times:", error);
+          // If Firestore read fails (rules/offline), still try external API to show something
+          try {
+            const external = await fetchAladhanForToday(new Date());
+            if (external?.fajr && external?.dhuhr) {
+              const savedData = await createOrUpdatePrayerTimes(today, external, null).catch(() => external);
+              OfflineStorage.savePrayerTimes(today, savedData);
+              setIsOnline(true);
+              return savedData;
+            }
+          } catch (apiError) {
+            console.error("Fallback external fetch failed:", apiError);
+          }
         }
       }
       
@@ -96,6 +149,10 @@ export default function PrayerTimesCard({ language = "en" }) {
       return null;
     },
     enabled: true,
+    refetchInterval: 5 * 60 * 1000, // keep data feeling “alive”
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    retry: 2,
   });
 
   const toggleQuickReminder = async (prayerKey) => {
@@ -227,10 +284,20 @@ export default function PrayerTimesCard({ language = "en" }) {
               {t("Prayer Times", "أوقات الصلاة")}
             </CardTitle>
             <div className="flex items-center gap-2 flex-wrap">
+              {isOnline && prayerTimes && (
+                <Badge variant="outline" className="bg-emerald-50 dark:bg-emerald-900/20 border-emerald-500 text-emerald-700 dark:text-emerald-300 text-xs">
+                  {t("Live", "متصل")}
+                </Badge>
+              )}
               {!isOnline && cachedData && (
                 <Badge variant="outline" className="bg-amber-50 dark:bg-amber-900/20 border-amber-500 text-amber-700 dark:text-amber-400 text-xs">
                   <WifiOff className="w-3 h-3 mr-1" />
                   {t("Offline", "بدون اتصال")}
+                </Badge>
+              )}
+              {isOnline && prayerTimes && (
+                <Badge variant="outline" className="bg-emerald-50 dark:bg-emerald-900/20 border-emerald-500 text-emerald-700 dark:text-emerald-300 text-xs">
+                  {t("Live", "متصل")}
                 </Badge>
               )}
               {user && (
@@ -247,12 +314,17 @@ export default function PrayerTimesCard({ language = "en" }) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setShowNearbyMosques(true)}
+                onClick={() => refetch()}
+                disabled={isFetching}
                 className="gap-2 dark:border-gray-600 dark:text-gray-200 text-xs sm:text-sm"
               >
-                <MapPin className="w-4 h-4" />
-                <span className="hidden sm:inline">{t("Nearby Mosques", "المساجد القريبة")}</span>
-                <span className="sm:hidden">{t("Nearby", "قريبة")}</span>
+                {isFetching ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
+                ) : (
+                  <RefreshCcw className="w-4 h-4" />
+                )}
+                <span className="hidden sm:inline">{t("Refresh", "تحديث")}</span>
+                <span className="sm:hidden">{t("Sync", "مزامنة")}</span>
               </Button>
             </div>
           </div>
@@ -437,18 +509,6 @@ export default function PrayerTimesCard({ language = "en" }) {
               }}
             />
           )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showNearbyMosques} onOpenChange={setShowNearbyMosques}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto dark:bg-gray-800">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 dark:text-white">
-              <Navigation className="w-5 h-5" />
-              {t("Nearby Mosques", "المساجد القريبة")}
-            </DialogTitle>
-          </DialogHeader>
-          <NearbyMosquesFinder language={language} />
         </DialogContent>
       </Dialog>
     </>

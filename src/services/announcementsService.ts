@@ -38,8 +38,18 @@ function mapDoc(docSnap: any) {
 export async function fetchPublicAnnouncements(limitCount?: number) {
   const constraints = [where("isPublic", "==", true), orderBy("timestamp", "desc")]
   if (limitCount) constraints.push(limit(limitCount))
-  const snapshot = await getDocs(query(announcementsRef, ...constraints))
-  return snapshot.docs.map(mapDoc)
+  try {
+    const snapshot = await getDocs(query(announcementsRef, ...constraints))
+    return snapshot.docs.map(mapDoc)
+  } catch (error) {
+    // Fallback without orderBy to avoid index issues
+    const fallbackSnapshot = await getDocs(
+      limitCount
+        ? query(announcementsRef, where("isPublic", "==", true), limit(limitCount))
+        : query(announcementsRef, where("isPublic", "==", true))
+    )
+    return fallbackSnapshot.docs.map(mapDoc)
+  }
 }
 
 export async function fetchAllAnnouncements(limitCount?: number) {

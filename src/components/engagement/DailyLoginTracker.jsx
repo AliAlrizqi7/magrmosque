@@ -17,36 +17,16 @@ export default function DailyLoginTracker() {
 
         // Check if this is first login ever
         if (!lastLogin) {
-          await awardPoints(user.id, user.full_name, 'FIRST_LOGIN');
-          await checkAndAwardActionBadge(user.id, user.full_name, 'WELCOME');
-          
-          // Award welcome badge
-          const existingBadges = await getDocs(
-            query(collection(db, "badges"), where("user_id", "==", user.id), where("badge_type", "==", "welcome_member"), limit(1))
-          );
-          if (existingBadges.empty) {
-            await addDoc(collection(db, "badges"), {
-              user_id: user.id,
-              badge_type: 'welcome_member',
-              badge_name_en: 'Welcome to MAGR!',
-              badge_name_ar: 'مرحباً في ماجر!',
-              description_en: 'Joined the community',
-              description_ar: 'انضممت للمجتمع',
-              icon: '👋',
-              tier: 'bronze',
-              points_value: 10,
-              earned_date: new Date().toISOString()
-            });
-          }
+          // Gamification currently disabled; skip award calls to avoid permission errors
         }
 
         // Check if already logged in today
         if (lastLogin !== today) {
-          await awardPoints(user.id, user.full_name, 'DAILY_LOGIN');
+          // Gamification currently disabled; skip award calls to avoid permission errors
           localStorage.setItem(lastLoginKey, today);
         }
       } catch (error) {
-        console.log("Daily login tracker: User not authenticated");
+        // Silent catch to avoid console spam when not authenticated
       }
     };
 

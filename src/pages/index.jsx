@@ -54,6 +54,8 @@ import AdminVolunteering from "./AdminVolunteering";
 
 import ImamVolunteering from "./ImamVolunteering";
 
+import ImamEvents from "./ImamEvents";
+
 import AdminHalaqa from "./AdminHalaqa";
 
 import CommunityChat from "./CommunityChat";
@@ -100,6 +102,7 @@ import MemberAnnouncements from "./MemberAnnouncements";
 
 import AdminForum from "./AdminForum";
 import Login from "./Login";
+import VerifyEmail from "./VerifyEmail";
 
 import { BrowserRouter as Router, Route, Routes, useLocation } from "react-router-dom";
 
@@ -108,6 +111,7 @@ const PAGES = {
     Login: Login,
     
     Signup: Login,
+    VerifyEmail: VerifyEmail,
     
     MemberDashboard: MemberDashboard,
     
@@ -162,6 +166,8 @@ const PAGES = {
     AdminVolunteering: AdminVolunteering,
     
     ImamVolunteering: ImamVolunteering,
+    
+    ImamEvents: ImamEvents,
     
     AdminHalaqa: AdminHalaqa,
     
@@ -238,6 +244,7 @@ function PagesContent() {
                 <Route path="/login" element={<Login />} />
                 
                 <Route path="/signup" element={<Login />} />
+                <Route path="/verify-email" element={<VerifyEmail />} />
                 
                 
                 <Route path="/MemberDashboard" element={<MemberDashboard />} />
@@ -293,6 +300,8 @@ function PagesContent() {
                 <Route path="/AdminVolunteering" element={<AdminVolunteering />} />
                 
                 <Route path="/ImamVolunteering" element={<ImamVolunteering />} />
+                
+                <Route path="/ImamEvents" element={<ImamEvents />} />
                 
                 <Route path="/AdminHalaqa" element={<AdminHalaqa />} />
                 

@@ -106,7 +106,7 @@ export default function PrayerReminderService() {
           }
         }
       } catch (error) {
-        console.log("Prayer reminder service: User not authenticated or error occurred");
+        // Silent to avoid console spam; will re-evaluate next interval
       }
     };
 

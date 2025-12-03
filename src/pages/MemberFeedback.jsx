@@ -36,6 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function MemberFeedback() {
   const [user, setUser] = useState(null);
@@ -51,6 +52,7 @@ export default function MemberFeedback() {
   });
 
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -82,8 +84,19 @@ export default function MemberFeedback() {
         priority: "medium",
         anonymous: false
       });
-      alert(t("Feedback submitted successfully!", "تم إرسال الملاحظات بنجاح!"));
+      toast({
+        title: t("Feedback submitted successfully!", "تم إرسال الملاحظات بنجاح!"),
+        duration: 3000,
+      });
     },
+    onError: (error) => {
+      console.error("Submit feedback error", error);
+      toast({
+        title: t("Could not submit feedback", "تعذر إرسال الملاحظات"),
+        variant: "destructive",
+        duration: 3500,
+      });
+    }
   });
 
   const isRTL = language === "ar";

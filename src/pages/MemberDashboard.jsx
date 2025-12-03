@@ -87,6 +87,8 @@ export default function MemberDashboard() {
     );
   }
 
+  const firstName = user?.firstName || user?.full_name?.split(" ")[0] || user?.name || user?.email;
+
   return (
     <div className={`min-h-screen p-3 md:p-6 lg:p-8 ${isRTL ? 'rtl' : ''}`} dir={isRTL ? "rtl" : "ltr"}>
       <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
@@ -96,7 +98,7 @@ export default function MemberDashboard() {
           <div className="absolute bottom-0 left-0 w-48 md:w-96 h-48 md:h-96 bg-white/5 rounded-full -ml-24 md:-ml-48 -mb-24 md:-mb-48" />
           <div className="relative z-10">
             <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-2 md:mb-3">
-              {t("Assalamu Alaikum", "السلام عليكم")} {user?.full_name?.split(' ')[0] || ""}
+              {t("Assalamu Alaikum", "السلام عليكم")} {firstName || ""}
             </h1>
             <p className="text-emerald-50 text-base md:text-lg mb-4 md:mb-6">
               {t("Welcome to MAGR Masjid Community Portal", "مرحباً بك في بوابة مجتمع مسجد ماجر")}
@@ -109,7 +111,10 @@ export default function MemberDashboard() {
                 </Button>
               </Link>
               <a href="https://magr.org" target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="border-white text-white hover:bg-white/10 w-full sm:w-auto text-sm md:text-base">
+                <Button
+                  variant="outline"
+                  className="border-white text-white hover:bg-white/20 w-full sm:w-auto text-sm md:text-base font-semibold"
+                >
                   <ExternalLink className="w-4 h-4 mr-2" />
                   {t("Visit Website", "زيارة الموقع")}
                 </Button>

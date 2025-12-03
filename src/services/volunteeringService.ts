@@ -80,9 +80,19 @@ export async function fetchVolunteerOpportunities(filters: Record<string, any> =
   const constraints: any[] = [orderBy("createdAt", "desc")]
   if (filters.status) constraints.push(where("status", "==", filters.status))
   if (filters.gender_restriction) constraints.push(where("gender_restriction", "==", filters.gender_restriction))
-  const q = constraints.length ? query(oppRef, ...constraints, limit(limitCount)) : query(oppRef, limit(limitCount))
-  const snapshot = await getDocs(q)
-  return snapshot.docs.map(mapDoc)
+  try {
+    const q = constraints.length ? query(oppRef, ...constraints, limit(limitCount)) : query(oppRef, limit(limitCount))
+    const snapshot = await getDocs(q)
+    return snapshot.docs.map(mapDoc)
+  } catch (error) {
+    // Fallback without orderBy to avoid index issues
+    const base: any[] = []
+    if (filters.status) base.push(where("status", "==", filters.status))
+    if (filters.gender_restriction) base.push(where("gender_restriction", "==", filters.gender_restriction))
+    const q = base.length ? query(oppRef, ...base, limit(limitCount)) : query(oppRef, limit(limitCount))
+    const snapshot = await getDocs(q)
+    return snapshot.docs.map(mapDoc)
+  }
 }
 
 export async function fetchVolunteerOpportunity(id: string) {

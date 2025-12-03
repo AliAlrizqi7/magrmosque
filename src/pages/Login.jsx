@@ -5,10 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { getDashboardPath } from "@/utils"
+import { useToast } from "@/components/ui/use-toast"
 
 export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { toast } = useToast()
   const [mode, setMode] = useState(location.pathname.toLowerCase() === "/signup" ? "signup" : "login")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -88,19 +90,31 @@ export default function Login() {
           role: "user",
         })
         persistLanguage(language)
-        const message = t("Your account was created. We sent a verification email to", "تم إنشاء حسابك. أرسلنا رسالة تحقق إلى")
-        setSuccessMessage(`${message} ${email}. ${t("Please check your inbox.", "يرجى التحقق من بريدك.")}`)
-        const redirect = getDashboardPath(newUser.role, newUser.gender)
-        setTimeout(() => navigate(redirect), 900)
+        toast({
+          title: t("Verification email sent", "تم إرسال بريد التحقق"),
+          description: `${email} — ${t("Please check your inbox and spam/junk.", "يرجى التحقق من البريد الوارد والرسائل غير المرغوب فيها.")}`
+        })
+        const nextPath = newUser.emailVerified ? getDashboardPath(newUser.role, newUser.gender) : "/verify-email"
+        setTimeout(() => navigate(nextPath), 900)
       } else {
         const existingUser = await loginWithEmail(email, password)
         if (existingUser.preferred_language) {
           setLanguage(existingUser.preferred_language)
           persistLanguage(existingUser.preferred_language)
         }
-        const redirect = getDashboardPath(existingUser.role, existingUser.gender)
-        const from = new URLSearchParams(location.search).get("from")
-        navigate(from || redirect)
+        if (!existingUser.emailVerified) {
+          setSuccessMessage(
+            t(
+              "Please verify your email. We just sent a verification link.",
+              "يرجى التحقق من بريدك الإلكتروني. أرسلنا رابط التحقق الآن."
+            )
+          )
+          navigate("/verify-email")
+        } else {
+          const redirect = getDashboardPath(existingUser.role, existingUser.gender)
+          const from = new URLSearchParams(location.search).get("from")
+          navigate(from || redirect)
+        }
       }
     } catch (err) {
       setError(err.message || t("Authentication failed", "فشل التحقق"))
@@ -119,8 +133,18 @@ export default function Login() {
         setLanguage(user.preferred_language)
         persistLanguage(user.preferred_language)
       }
-      const redirect = getDashboardPath(user.role, user.gender)
-      navigate(redirect)
+      if (!user.emailVerified) {
+        setSuccessMessage(
+          t(
+            "Please verify your email. We sent a verification link.",
+            "يرجى التحقق من بريدك الإلكتروني. أرسلنا رابط التحقق."
+          )
+        )
+        navigate("/verify-email")
+      } else {
+        const redirect = getDashboardPath(user.role, user.gender)
+        navigate(redirect)
+      }
     } catch (err) {
       setError(err.message || t("Google sign-in failed", "فشل تسجيل الدخول عبر جوجل"))
     } finally {
@@ -150,31 +174,31 @@ export default function Login() {
             {mode === "signup" && (
               <>
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t("Full Name", "الاسم الكامل")}</label>
-                  <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+                  <label className="block text-sm font-medium mb-1" htmlFor="fullName">{t("Full Name", "الاسم الكامل")}</label>
+                  <Input id="fullName" name="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
                   {fieldErrors.fullName && <p className="text-red-600 text-xs mt-1">{fieldErrors.fullName}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t("Phone (optional)", "رقم الهاتف (اختياري)")}</label>
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(555) 123-4567" />
+                  <label className="block text-sm font-medium mb-1" htmlFor="phone">{t("Phone (optional)", "رقم الهاتف (اختياري)")}</label>
+                  <Input id="phone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(555) 123-4567" />
                 </div>
               </>
             )}
             <div>
-              <label className="block text-sm font-medium mb-1">{t("Email", "البريد الإلكتروني")}</label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label className="block text-sm font-medium mb-1" htmlFor="email">{t("Email", "البريد الإلكتروني")}</label>
+              <Input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               {fieldErrors.email && <p className="text-red-600 text-xs mt-1">{fieldErrors.email}</p>}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium mb-1">{t("Password", "كلمة المرور")}</label>
-                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <label className="block text-sm font-medium mb-1" htmlFor="password">{t("Password", "كلمة المرور")}</label>
+                <Input id="password" name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                 {fieldErrors.password && <p className="text-red-600 text-xs mt-1">{fieldErrors.password}</p>}
               </div>
               {mode === "signup" && (
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t("Confirm Password", "تأكيد كلمة المرور")}</label>
-                  <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                  <label className="block text-sm font-medium mb-1" htmlFor="confirmPassword">{t("Confirm Password", "تأكيد كلمة المرور")}</label>
+                  <Input id="confirmPassword" name="confirmPassword" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
                   {fieldErrors.confirmPassword && <p className="text-red-600 text-xs mt-1">{fieldErrors.confirmPassword}</p>}
                 </div>
               )}

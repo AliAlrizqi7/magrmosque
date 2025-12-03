@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ImamProfile() {
   const [user, setUser] = useState(null);
@@ -31,6 +32,7 @@ export default function ImamProfile() {
   const [uploading, setUploading] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     full_name: "",
@@ -110,8 +112,12 @@ export default function ImamProfile() {
     mutationFn: (data) => updateCurrentUserProfile(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-      alert(t("Profile updated successfully!", "تم تحديث الملف الشخصي بنجاح!"));
+      toast({ title: t("Profile updated successfully!", "تم تحديث الملف الشخصي بنجاح!"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Update imam profile error", error);
+      toast({ title: t("Could not update profile", "تعذر تحديث الملف الشخصي"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const handleImageUpload = async (e) => {
@@ -123,6 +129,9 @@ export default function ImamProfile() {
       const fileUrl = await uploadPublicFile(file, "profile-images");
       setFormData({ ...formData, profile_image: fileUrl });
       await updateCurrentUserProfile({ profile_image: fileUrl });
+    } catch (error) {
+      console.error("Profile image upload failed:", error);
+      toast({ title: t("Failed to upload profile image. Please try again.", "فشل رفع صورة الملف الشخصي. يرجى المحاولة مرة أخرى."), variant: "destructive", duration: 3500 });
     } finally {
       setUploading(false);
     }

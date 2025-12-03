@@ -116,7 +116,7 @@ function buildSessionPayload(data: SessionInput, currentUserId?: string | null) 
     room: data.room || "",
     location: data.location || "",
     description: data.description || "",
-    isActive: data.isActive !== undefined ? data.isActive : data.status !== "completed",
+    isActive: data.isActive !== undefined ? data.isActive : true,
     status: data.status || "scheduled",
     max_participants: data.max_participants ?? data.capacity ?? null,
     current_participants: data.current_participants ?? 0,
@@ -134,8 +134,13 @@ export async function fetchActiveHalaqaSessions(filters: Record<string, any> = {
   const constraints: any[] = [where("isActive", "==", true)]
   if (filters.gender) constraints.push(where("gender", "==", filters.gender))
   if (filters.level) constraints.push(where("level", "==", filters.level))
-  const snapshot = await getDocs(query(sessionsRef, ...constraints, orderBy("scheduled_date", "asc")))
-  return snapshot.docs.map(mapSession)
+  try {
+    const snapshot = await getDocs(query(sessionsRef, ...constraints, orderBy("scheduled_date", "asc")))
+    return snapshot.docs.map(mapSession)
+  } catch (error) {
+    const fallbackSnap = await getDocs(query(sessionsRef, ...constraints))
+    return fallbackSnap.docs.map(mapSession)
+  }
 }
 
 export async function fetchAllHalaqaSessions(filters: Record<string, any> = {}) {

@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { analyzeForumContent } from "@/components/forum/AIContentModerator";
 import { sendReplyNotification } from "@/components/forum/ForumNotificationService";
-import { awardPoints, checkAndAwardActionBadge } from "@/components/engagement/PointsService";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ForumTopic() {
   const [user, setUser] = useState(null);
@@ -45,6 +45,7 @@ export default function ForumTopic() {
   const [hasRequestedAccess, setHasRequestedAccess] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const urlParams = new URLSearchParams(window.location.search);
   const topicId = urlParams.get('id');
@@ -112,15 +113,7 @@ export default function ForumTopic() {
         topic_id: topicId,
         content: data.content_en || data.content_ar || "",
       });
-      
-      await awardPoints(data.author_id, data.author_name, 'REPLY_TO_TOPIC', { topic_id: topicId });
-      
-      // TODO: count total user posts across topics via Firestore; this currently checks only this topic
-      const userPosts = (await fetchForumPosts(topicId)) || [];
-      if (userPosts.filter(p => p.author_id === data.author_id).length === 1) {
-        await checkAndAwardActionBadge(data.author_id, data.author_name, 'FIRST_POST');
-      }
-      
+
       const fullContent = `${data.content_en} ${data.content_ar || ''}`;
       analyzeForumContent('post', newPost.id, fullContent, data.author_id, data.author_name);
       
@@ -151,8 +144,12 @@ export default function ForumTopic() {
       setShowReportDialog(false);
       setReportingContent(null);
       setReportData({ reason: "spam", details: "" });
-      alert(t("Report submitted. Admins will review it shortly.", "تم تقديم البلاغ. سيقوم المسؤولون بمراجعته قريباً."));
+      toast({ title: t("Report submitted. Admins will review it shortly.", "تم تقديم البلاغ. سيقوم المسؤولون بمراجعته قريباً."), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Report submission error", error);
+      toast({ title: t("Could not submit report", "تعذر إرسال البلاغ"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const requestTopicAccessMutation = useMutation({
@@ -175,8 +172,12 @@ export default function ForumTopic() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forumTopic', topicId] });
-      alert(t("Request submitted. You'll be notified when approved.", "تم إرسال الطلب. سيتم إعلامك عند الموافقة."));
+      toast({ title: t("Request submitted. You'll be notified when approved.", "تم إرسال الطلب. سيتم إعلامك عند الموافقة."), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Request topic access error", error);
+      toast({ title: t("Could not submit request", "تعذر إرسال الطلب"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const isRTL = language === "ar";
@@ -200,7 +201,12 @@ export default function ForumTopic() {
 
   const handleSubmitReply = (e) => {
     e.preventDefault();
-    if (!user || !topic || !canParticipateInTopic()) return;
+    if (!user || !topic || !canParticipateInTopic()) {
+      if (!user) {
+        toast({ title: t("You must be logged in to reply.", "يجب تسجيل الدخول للرد."), variant: "destructive", duration: 3000 });
+      }
+      return;
+    }
 
     createPostMutation.mutate({
       topic_id: topicId,

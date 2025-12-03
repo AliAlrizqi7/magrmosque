@@ -67,8 +67,8 @@ export default function MemberForum() {
     if (!user) return false;
     // Staff can always participate
     if (user.role === 'admin' || user.role === 'imam' || user.role === 'staff') return true;
-    // Members need verified account AND approved membership
-    return user.verified && forumMembership?.status === 'approved';
+    // Members just need verified email
+    return !!user.emailVerified;
   };
 
   let filteredTopics = topics.filter(topic => {
@@ -124,8 +124,8 @@ export default function MemberForum() {
     );
   }
 
-  // If user is not staff and doesn't have verified account
-  if (!canCreateTopics() && !user.verified) {
+  // If user is not staff and doesn't have verified email
+  if (!canCreateTopics() && !user.emailVerified) {
     return (
       <div className={`min-h-screen p-4 md:p-8 ${isRTL ? 'rtl' : ''}`} dir={isRTL ? "rtl" : "ltr"}>
         <div className="max-w-3xl mx-auto">

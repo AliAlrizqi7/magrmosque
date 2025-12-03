@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Megaphone, Plus, Edit, Trash2, Search, Pin } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ export default function AdminAnnouncements() {
   const [editingAnnouncement, setEditingAnnouncement] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     title_en: "",
@@ -86,6 +88,12 @@ export default function AdminAnnouncements() {
       queryClient.invalidateQueries({ queryKey: ['adminAnnouncements'] });
       setIsDialogOpen(false);
       resetForm();
+      toast({
+        title: t("Announcement saved", "تم حفظ الإعلان"),
+        description: t("Your announcement is now live for members.", "إعلانك أصبح متاحاً للأعضاء."),
+        duration: 3500,
+        id: "announcement-success",
+      });
     },
   });
 
@@ -107,6 +115,11 @@ export default function AdminAnnouncements() {
       setIsDialogOpen(false);
       setEditingAnnouncement(null);
       resetForm();
+      toast({
+        title: t("Announcement updated", "تم تحديث الإعلان"),
+        duration: 3000,
+        id: "announcement-success",
+      });
     },
   });
 
@@ -146,7 +159,13 @@ export default function AdminAnnouncements() {
       setFormData(prev => ({ ...prev, imageUrl: url }));
     } catch (error) {
       console.error("Image upload error:", error);
-      alert(t("Failed to upload image", "فشل رفع الصورة"));
+      toast({
+        variant: "destructive",
+        title: t("Upload failed", "فشل الرفع"),
+        description: t("Image upload failed. Announcement was saved; you can edit and re-upload later.", "فشل رفع الصورة. تم حفظ الإعلان؛ يمكنك التعديل وإعادة الرفع لاحقاً."),
+        duration: 4000,
+        id: "announcement-upload-error",
+      });
     } finally {
       setUploadingImage(false);
     }

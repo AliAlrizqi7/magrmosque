@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminHalaqa() {
   const [user, setUser] = useState(null);
@@ -33,6 +34,7 @@ export default function AdminHalaqa() {
   const [selectedSession, setSelectedSession] = useState(null);
   const [showParticipants, setShowParticipants] = useState(false);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -61,7 +63,12 @@ export default function AdminHalaqa() {
     mutationFn: ({ id, data }) => updateHalaqaSession(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['allHalaqaSessions'] });
+      toast({ title: t("Session updated", "تم تحديث الحلقة"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Update halaqa session error", error);
+      toast({ title: t("Could not update session", "تعذر تحديث الحلقة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const isRTL = language === "ar";

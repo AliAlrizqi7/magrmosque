@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminAssessments() {
   const [user, setUser] = useState(null);
@@ -60,6 +61,7 @@ export default function AdminAssessments() {
   });
 
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -119,7 +121,7 @@ export default function AdminAssessments() {
 
   const addQuestion = () => {
     if (!newQuestion.question_en.trim()) {
-      alert(t("Please enter a question", "يرجى إدخال سؤال"));
+      toast({ title: t("Please enter a question", "يرجى إدخال سؤال"), variant: "destructive", duration: 3000 });
       return;
     }
 
@@ -153,7 +155,7 @@ export default function AdminAssessments() {
     e.preventDefault();
     
     if (formData.questions.length === 0) {
-      alert(t("Please add at least one question", "يرجى إضافة سؤال واحد على الأقل"));
+      toast({ title: t("Please add at least one question", "يرجى إضافة سؤال واحد على الأقل"), variant: "destructive", duration: 3000 });
       return;
     }
 

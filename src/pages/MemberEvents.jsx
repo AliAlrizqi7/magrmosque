@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import EventFeedbackForm from "@/components/events/EventFeedbackForm";
 import AddToCalendarMenu from "@/components/events/AddToCalendarMenu";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function MemberEvents() {
   const [user, setUser] = useState(null);
@@ -50,6 +51,7 @@ export default function MemberEvents() {
   const [selectedEventForFeedback, setSelectedEventForFeedback] = useState(null);
   const [userTypeForFeedback, setUserTypeForFeedback] = useState("attendee");
   const [showGuestDialog, setShowGuestDialog] = useState(false);
+  const { toast } = useToast();
   const rsvpEvent = async (eventId, rsvpInfo) => {
     // TODO: rsvpEvent(eventId)
     return { eventId, rsvpInfo };
@@ -139,11 +141,11 @@ export default function MemberEvents() {
     onSuccess: () => {
       setShowRSVPDialog(false);
       setRsvpData({ plus_one: 0, dietary_restrictions: "" });
-      alert(t("RSVP recorded (placeholder).", "تم تسجيل الحجز (مؤقتاً)."));
+      toast({ title: t("RSVP recorded (placeholder).", "تم تسجيل الحجز (مؤقتاً)."), duration: 2500 });
     },
     onError: (error) => {
       console.error("RSVP error:", error);
-      alert(t("Failed to RSVP.", "فشل الحجز."));
+      toast({ title: t("Failed to RSVP.", "فشل الحجز."), variant: "destructive", duration: 3500 });
     }
   });
 
@@ -153,7 +155,7 @@ export default function MemberEvents() {
       // TODO: implement waitlist update in Firestore
       return { eventId };
     },
-    onSuccess: () => alert(t("Added to waitlist (placeholder).", "تمت إضافتك إلى قائمة الانتظار (مؤقتاً).")),
+    onSuccess: () => toast({ title: t("Added to waitlist (placeholder).", "تمت إضافتك إلى قائمة الانتظار (مؤقتاً)."), duration: 2500 }),
   });
 
   const volunteerApplyMutation = useMutation({
@@ -162,7 +164,7 @@ export default function MemberEvents() {
       return { eventId, role };
     },
     onSuccess: () => {
-      alert(t("Volunteer interest recorded (placeholder).", "تم تسجيل الاهتمام بالتطوع (مؤقتاً)."));
+      toast({ title: t("Volunteer interest recorded (placeholder).", "تم تسجيل الاهتمام بالتطوع (مؤقتاً)."), duration: 2500 });
       setShowVolunteerDialog(false);
     },
   });
@@ -173,7 +175,7 @@ export default function MemberEvents() {
       return { eventId, message };
     },
     onSuccess: () => {
-      alert(t("Message sent (placeholder).", "تم إرسال الرسالة (مؤقتاً)."));
+      toast({ title: t("Message sent (placeholder).", "تم إرسال الرسالة (مؤقتاً)."), duration: 2500 });
       setShowMessageOrganizerDialog(false);
       setMessageToOrganizer("");
     },

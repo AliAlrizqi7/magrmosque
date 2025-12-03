@@ -69,10 +69,18 @@ function normalizeEventData(data: EventInput) {
 }
 
 export async function fetchPublicEvents(limitCount?: number) {
-  const constraints: any[] = [where("isPublic", "==", true), orderBy("start_date", "asc")]
+  const constraints: any[] = [where("isPublic", "==", true), where("status", "==", "published"), orderBy("start_date", "asc")]
   if (limitCount) constraints.push(limit(limitCount))
-  const snapshot = await getDocs(query(eventsRef, ...constraints))
-  return snapshot.docs.map(mapDoc)
+  try {
+    const snapshot = await getDocs(query(eventsRef, ...constraints))
+    return snapshot.docs.map(mapDoc)
+  } catch (error) {
+    const base = [where("isPublic", "==", true)]
+    base.push(where("status", "==", "published"))
+    if (limitCount) base.push(limit(limitCount))
+    const fallbackSnapshot = await getDocs(query(eventsRef, ...base))
+    return fallbackSnapshot.docs.map(mapDoc)
+  }
 }
 
 export async function fetchAllEvents(limitCount?: number) {
@@ -91,7 +99,7 @@ export async function createEvent(data: EventInput, currentUserId: string) {
     category: data.category || "general",
     status: data.status || "published",
     imageUrl: data.imageUrl || data.flyer_url || null,
-    isPublic: data.isPublic !== undefined ? data.isPublic : data.status === "published",
+    isPublic: data.isPublic !== undefined ? data.isPublic : (data.status || "published") === "published",
     recurringOptions: data.recurringOptions ?? null,
     capacity: data.capacity ?? null,
     gender_restriction: data.gender_restriction || "mixed",

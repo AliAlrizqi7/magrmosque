@@ -74,6 +74,7 @@ export default function ImamDashboard() {
   });
   const unreadMessages = myMessages.filter(m => !m.read);
   const upcomingLectures = myLectures.filter(l => l.status === 'scheduled').slice(0, 5);
+  const firstName = user?.firstName || user?.full_name?.split(" ")[0] || user?.name || user?.email;
 
   const stats = [
     {
@@ -115,7 +116,7 @@ export default function ImamDashboard() {
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-white/5 rounded-full -ml-48 -mb-48" />
           <div className="relative z-10">
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">
-              {t("Assalamu Alaikum", "السلام عليكم")} {user?.full_name?.split(' ')[0] || ""}
+              {t("Assalamu Alaikum", "السلام عليكم")} {firstName || ""}
             </h1>
             <p className="text-purple-50 text-lg">
               {t("Welcome to your Imam Dashboard", "مرحباً بك في لوحة تحكم الإمام")}

@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format } from "date-fns";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminLectures() {
   const [user, setUser] = useState(null);
@@ -32,6 +33,7 @@ export default function AdminLectures() {
   const [editingLecture, setEditingLecture] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     title_en: "",
@@ -189,7 +191,7 @@ export default function AdminLectures() {
       setNewResource({ ...newResource, url: "" });
     } catch (error) {
       console.error("Error uploading file:", error);
-      alert(t("Failed to upload file. Please try again.", "فشل رفع الملف. الرجاء المحاولة مرة أخرى."));
+      toast({ title: t("Failed to upload file. Please try again.", "فشل رفع الملف. الرجاء المحاولة مرة أخرى."), variant: "destructive", duration: 3500 });
     } finally {
       setUploadingResource(false);
       e.target.value = null; // Clear the input so the same file can be uploaded again
@@ -204,10 +206,10 @@ export default function AdminLectures() {
     try {
       // TODO: upload lecture media to Firebase Storage
       setFormData({ ...formData, [`${fileType}_url`]: "" });
-      alert(t(`${fileType} uploaded successfully!`, `تم رفع ${fileType} بنجاح!`));
+      toast({ title: t(`${fileType} uploaded successfully!`, `تم رفع ${fileType} بنجاح!`), duration: 2500 });
     } catch (error) {
       console.error(`Error uploading ${fileType}:`, error);
-      alert(t(`Failed to upload ${fileType}`, `فشل رفع ${fileType}`));
+      toast({ title: t(`Failed to upload ${fileType}`, `فشل رفع ${fileType}`), variant: "destructive", duration: 3500 });
     } finally {
       setUploadingFile({ ...uploadingFile, [fileType]: false });
       e.target.value = null; // Clear input

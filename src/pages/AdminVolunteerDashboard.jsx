@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format } from "date-fns";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminVolunteerDashboard() {
   const [user, setUser] = useState(null);
@@ -53,6 +54,7 @@ export default function AdminVolunteerDashboard() {
     recurrence_pattern: "weekly"
   });
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -99,8 +101,12 @@ export default function AdminVolunteerDashboard() {
       setShowMessageDialog(false);
       setMessageData({ subject: "", content: "" });
       setSelectedVolunteers([]);
-      alert(t("Messages sent successfully", "تم إرسال الرسائل بنجاح"));
+      toast({ title: t("Messages sent successfully", "تم إرسال الرسائل بنجاح"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Send volunteer messages error", error);
+      toast({ title: t("Could not send messages", "تعذر إرسال الرسائل"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const createTaskMutation = useMutation({
@@ -135,7 +141,7 @@ export default function AdminVolunteerDashboard() {
   const handleSendMessage = (e) => {
     e.preventDefault();
     if (selectedVolunteers.length === 0) {
-      alert(t("Please select at least one volunteer", "يرجى اختيار متطوع واحد على الأقل"));
+      toast({ title: t("Please select at least one volunteer", "يرجى اختيار متطوع واحد على الأقل"), variant: "destructive", duration: 3000 });
       return;
     }
     sendMessageMutation.mutate({
@@ -148,7 +154,7 @@ export default function AdminVolunteerDashboard() {
   const handleCreateTask = (e) => {
     e.preventDefault();
     if (selectedVolunteers.length === 0) {
-      alert(t("Please assign to at least one volunteer", "يرجى التعيين لمتطوع واحد على الأقل"));
+      toast({ title: t("Please assign to at least one volunteer", "يرجى التعيين لمتطوع واحد على الأقل"), variant: "destructive", duration: 3000 });
       return;
     }
     createTaskMutation.mutate({

@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format } from "date-fns";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminAppointments() {
   const [user, setUser] = useState(null);
@@ -25,6 +26,7 @@ export default function AdminAppointments() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterImam, setFilterImam] = useState("all");
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -52,14 +54,24 @@ export default function AdminAppointments() {
     mutationFn: ({ id, data }) => updateAppointment(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminAppointments'] });
+      toast({ title: t("Appointment updated", "تم تحديث الموعد"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Update appointment error", error);
+      toast({ title: t("Could not update appointment", "تعذر تحديث الموعد"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => deleteAppointment(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminAppointments'] });
+      toast({ title: t("Appointment deleted", "تم حذف الموعد"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Delete appointment error", error);
+      toast({ title: t("Could not delete appointment", "تعذر حذف الموعد"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const isRTL = language === "ar";

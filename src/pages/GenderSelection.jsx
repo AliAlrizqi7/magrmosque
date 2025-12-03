@@ -5,12 +5,14 @@ import { useNavigate } from "react-router-dom";
 import { createPageUrl, getDashboardPath } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { User } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function GenderSelection() {
   const [user, setUser] = useState(null);
   const [language, setLanguage] = useState("en");
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -48,7 +50,11 @@ export default function GenderSelection() {
       navigate(target);
     } catch (error) {
       console.error("Error updating gender:", error);
-      alert("Error saving selection. Please try again.");
+      toast({
+        title: t("Could not save selection", "تعذر حفظ الاختيار"),
+        variant: "destructive",
+        duration: 3500,
+      });
       setSaving(false);
     }
   };

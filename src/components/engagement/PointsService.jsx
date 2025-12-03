@@ -24,12 +24,8 @@ const POINT_VALUES = {
 };
 
 async function isGamificationEnabled() {
-  try {
-    // TODO: load gamification flag from AppSettings collection if available
-    return true;
-  } catch (error) {
-    return true;
-  }
+  // Temporarily disable gamification for all users to avoid client-side permission errors.
+  return false;
 }
 
 export async function awardPoints(userId, userName, action, metadata = {}) {

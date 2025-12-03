@@ -135,32 +135,27 @@ export default function MainPage() {
             <div className={`flex flex-col md:flex-row items-center gap-4 md:gap-6 mb-4 md:mb-6 ${isRTL ? 'md:flex-row-reverse' : ''}`}>
               <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-xl">
                 <img 
-                  src="/magr-logo.svg" 
-                  alt="MAGR Logo" 
-                  className="w-full h-full object-cover rounded-2xl"
-                  style={{
-                    objectFit: 'cover',
-                    objectPosition: 'center 20%',
-                    transform: 'scale(1.2)'
-                  }}
+                  src="/magr-logo.png" 
+                  alt="MAGR Masjid logo" 
+                  className="w-full h-full object-contain rounded-2xl"
                 />
               </div>
               <div className={`flex-1 text-center ${isRTL ? 'md:text-right' : 'md:text-left'}`}>
-                <div className={`flex items-center justify-center gap-2 mb-2 ${isRTL ? 'md:justify-end' : 'md:justify-start'}`}>
-                  <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-white">
-                    {t("MAGR Masjid", "مسجد ماجر")}
-                  </h1>
-                  <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-yellow-300 animate-pulse" />
-                </div>
-                <p className="text-emerald-50 text-lg md:text-xl lg:text-2xl font-medium mb-2">
-                  {t("Community Portal", "بوابة المجتمع")}
-                </p>
-                <p className={`text-white/90 text-sm md:text-base lg:text-lg max-w-3xl ${isRTL ? 'md:mr-0' : 'md:ml-0'} mx-auto md:mx-0`}>
-                  {t(
-                    "Welcome to our digital home. Stay connected with prayer times, events, lectures, and our vibrant community.",
-                    "مرحباً بك في بيتنا الرقمي. ابق على اتصال بأوقات الصلاة والفعاليات والمحاضرات ومجتمعنا النابض بالحياة."
-                  )}
-                </p>
+            <div className={`flex items-center justify-center gap-2 mb-2 ${isRTL ? 'md:justify-end' : 'md:justify-start'}`}>
+              <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-white">
+                {t("MAGR Masjid", "مسجد ماجر")}
+              </h1>
+              <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-yellow-300 animate-pulse" />
+            </div>
+            <p className="text-emerald-50 text-lg md:text-xl lg:text-2xl font-medium mb-2">
+              {t("Community Portal", "بوابة المجتمع")}
+            </p>
+            <p className={`text-white/90 text-sm md:text-base lg:text-lg max-w-3xl ${isRTL ? 'md:mr-0' : 'md:ml-0'} mx-auto md:mx-0`}>
+              {t(
+                "Welcome to our digital home. Stay connected with prayer times, events, lectures, and our vibrant community.",
+                "مرحباً بك في بيتنا الرقمي. ابق على اتصال بأوقات الصلاة والفعاليات والمحاضرات ومجتمعنا النابض بالحياة."
+              )}
+            </p>
               </div>
             </div>
 
@@ -184,7 +179,11 @@ export default function MainPage() {
                 </Button>
               )}
               <a href="https://magr.org" target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="border-2 border-white text-white hover:bg-white/10 shadow-lg text-sm md:text-base" size="lg">
+                <Button
+                  variant="outline"
+                  className="border-2 border-white text-emerald-900 hover:bg-white/70 hover:text-emerald-900 dark:text-white dark:hover:bg-white/10 shadow-lg text-sm md:text-base font-semibold"
+                  size="lg"
+                >
                   <ExternalLink className={`w-4 h-4 md:w-5 md:h-5 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   {t("Visit Website", "زيارة الموقع")}
                 </Button>

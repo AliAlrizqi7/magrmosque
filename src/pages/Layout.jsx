@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl, getDashboardPath } from "@/utils";
-import { listenToAuthChanges, updateCurrentUserProfile, logout as logoutUser } from "@/services/authService"
+import { listenToAuthChanges, updateCurrentUserProfile, logout as logoutUser, syncEmailVerificationStatus } from "@/services/authService"
 import { fetchUnreadNotifications, markNotificationRead as markNotificationReadService } from "@/services/notificationsService"
 import { getAppSettings } from "@/services/appSettingsService"
 import { format } from "date-fns";
@@ -77,6 +77,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import AutomationScheduler from "@/components/events/AutomationScheduler";
+import { auth } from "@/firebase";
+
+const ONBOARDING_KEY = "magr_onboarding_seen_v1";
 
 function SidebarCloser() {
   const { setOpen } = useSidebar();
@@ -114,6 +117,10 @@ export default function Layout({ children, currentPageName }) {
   const notificationRef = useRef(null);
 
   const t = (en, ar) => (language === "en" ? en : ar);
+  const role = user?.role || "user";
+  const isPrivileged = ["admin", "imam", "staff", "fstaff"].includes(role);
+  const isGoogleProvider =
+    auth.currentUser?.providerData?.some((p) => p.providerId === "google.com") || false;
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') || 'light';
@@ -150,7 +157,7 @@ export default function Layout({ children, currentPageName }) {
       setLanguage(currentUser.preferred_language || "en");
       setLoading(false);
 
-      const hasSeenOnboarding = localStorage.getItem(`onboarding_${currentUser.id}`);
+      const hasSeenOnboarding = localStorage.getItem(ONBOARDING_KEY);
       if (!hasSeenOnboarding) {
         setShowOnboarding(true);
       }
@@ -199,17 +206,37 @@ export default function Layout({ children, currentPageName }) {
     if (!user) return;
 
     const lowerPath = location.pathname.toLowerCase();
-    if (lowerPath === "/login" || lowerPath === "/signup") {
-      const dashboard = getDashboardPath(user.role, user.gender);
-      navigate(dashboard);
+    const handleVerifiedRouting = (u) => {
+      if (lowerPath === "/login" || lowerPath === "/signup" || lowerPath === "/verify-email") {
+        const dashboard = getDashboardPath(u.role, u.gender);
+        navigate(dashboard);
+      }
+    };
+
+    if (!user.emailVerified && !isGoogleProvider) {
+      syncEmailVerificationStatus()
+        .then((refreshed) => {
+          if (refreshed?.emailVerified) {
+            setUser(refreshed);
+            handleVerifiedRouting(refreshed);
+          } else if (lowerPath !== "/verify-email") {
+            navigate("/verify-email");
+          }
+        })
+        .catch(() => {
+          if (lowerPath !== "/verify-email") navigate("/verify-email");
+        });
+      return;
     }
+
+    handleVerifiedRouting(user);
   }, [authReady, user, location.pathname, navigate]);
 
   const completeOnboarding = () => {
-    if (user) {
-      localStorage.setItem(`onboarding_${user.id}`, 'true');
-    }
     setShowOnboarding(false);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(ONBOARDING_KEY, "true");
+    }
   };
 
   const markNotificationRead = async (id) => {
@@ -469,14 +496,14 @@ export default function Layout({ children, currentPageName }) {
         }
       `}</style>
 
-      <HalaqaReminderService />
-      <EventReminderService />
-      <PrayerReminderService />
-      <AutoPrayerTimeService />
-      <AutomationScheduler />
+      {user && isPrivileged && <HalaqaReminderService />}
+      {user && isPrivileged && <EventReminderService />}
+      {user && isPrivileged && <PrayerReminderService />}
+      {user && isPrivileged && <AutoPrayerTimeService />}
+      {user && isPrivileged && <AutomationScheduler />}
+      {user && isPrivileged && <DailyLoginTracker />}
       <ServiceWorkerManager />
       <PWAInstallPrompt language={language} />
-      <DailyLoginTracker />
       <SidebarCloser />
 
       {showOnboarding && user && (
@@ -491,8 +518,8 @@ export default function Layout({ children, currentPageName }) {
         <Sidebar side={isRTL ? "right" : "left"} className={`${isRTL ? 'border-l' : 'border-r'} border-emerald-100 dark:border-gray-800 bg-white dark:bg-gray-900`}>
           <SidebarHeader className="border-b border-emerald-100 dark:border-gray-800 p-4 md:p-6">
             <div className="flex items-center gap-2 md:gap-3 cursor-pointer" onClick={goToHome}>
-              <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl overflow-hidden shadow-lg">
-                <MagrLogo />
+              <div className="rounded-2xl bg-white shadow-sm p-1.5">
+                <MagrLogo size={36} />
               </div>
               <div className={isRTL ? "text-right" : ""}>
                 <h2 className="font-bold text-lg md:text-xl text-gray-900 dark:text-white">
@@ -588,46 +615,48 @@ export default function Layout({ children, currentPageName }) {
                   </div>
                 )}
 
-                {/* Dev Mode */}
-                <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-2 md:p-3">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-yellow-800 dark:text-yellow-400 flex items-center gap-1">
-                      <Shield className="w-3 h-3" />
-                      {t("Dev Mode", "وضع المطور")}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={devMode}
-                      onChange={(e) => setDevMode(e.target.checked)}
-                      className="w-4 h-4"
-                    />
-                  </div>
-                  {devMode && (
-                    <div className="space-y-2">
-                      <select
-                        value={tempRole}
-                        onChange={(e) => switchRole(e.target.value)}
-                        className="w-full text-xs border border-yellow-300 dark:border-yellow-700 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1"
-                      >
-                        <option value="user">{t("Member", "عضو")}</option>
-                        <option value="imam">{t("Imam", "إمام")}</option>
-                        <option value="staff">{t("Staff", "موظف")}</option>
-                        <option value="fstaff">{t("Female Staff", "موظفة")}</option>
-                        <option value="admin">{t("Admin", "مسؤول")}</option>
-                      </select>
-                      {tempRole === 'user' && (
+                {/* Dev Mode (admin only) */}
+                {role === "admin" && (
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-2 md:p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-yellow-800 dark:text-yellow-400 flex items-center gap-1">
+                        <Shield className="w-3 h-3" />
+                        {t("Dev Mode", "وضع المطور")}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={devMode}
+                        onChange={(e) => setDevMode(e.target.checked)}
+                        className="w-4 h-4"
+                      />
+                    </div>
+                    {devMode && (
+                      <div className="space-y-2">
                         <select
-                          value={tempGender}
-                          onChange={(e) => switchGender(e.target.value)}
+                          value={tempRole}
+                          onChange={(e) => switchRole(e.target.value)}
                           className="w-full text-xs border border-yellow-300 dark:border-yellow-700 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1"
                         >
-                          <option value="male">{t("Male", "ذكر")}</option>
-                          <option value="female">{t("Female", "أنثى")}</option>
+                          <option value="user">{t("Member", "عضو")}</option>
+                          <option value="imam">{t("Imam", "إمام")}</option>
+                          <option value="staff">{t("Staff", "موظف")}</option>
+                          <option value="fstaff">{t("Female Staff", "موظفة")}</option>
+                          <option value="admin">{t("Admin", "مسؤول")}</option>
                         </select>
-                      )}
-                    </div>
-                  )}
-                </div>
+                        {tempRole === 'user' && (
+                          <select
+                            value={tempGender}
+                            onChange={(e) => switchGender(e.target.value)}
+                            className="w-full text-xs border border-yellow-300 dark:border-yellow-700 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1"
+                          >
+                            <option value="male">{t("Male", "ذكر")}</option>
+                            <option value="female">{t("Female", "أنثى")}</option>
+                          </select>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* User Profile */}
                 <div className={`flex items-center gap-2 md:gap-3 p-2 md:p-3 bg-emerald-50 dark:bg-gray-800 rounded-lg ${isRTL ? 'flex-row-reverse' : ''}`}>

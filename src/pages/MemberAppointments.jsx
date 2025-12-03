@@ -25,12 +25,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function MemberAppointments() {
   const [user, setUser] = useState(null);
   const [language, setLanguage] = useState("en");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     imam_id: "",
@@ -80,6 +82,20 @@ export default function MemberAppointments() {
         notes: "",
         meeting_type: "in_person"
       });
+      toast({
+        title: t("Appointment requested", "تم إرسال طلب الموعد"),
+        description: t("You will be notified once it is reviewed.", "سيتم إشعارك عند المراجعة."),
+        duration: 3000,
+      });
+    },
+    onError: (error) => {
+      console.error("Create appointment error", error);
+      toast({
+        title: t("Could not book appointment", "تعذر حجز الموعد"),
+        description: t("Please try again or contact support.", "يرجى المحاولة مرة أخرى أو التواصل مع الدعم."),
+        variant: "destructive",
+        duration: 4000,
+      });
     },
   });
 
@@ -87,6 +103,10 @@ export default function MemberAppointments() {
     mutationFn: (id) => updateAppointment(id, { status: 'cancelled' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myAppointments'] });
+      toast({
+        title: t("Appointment cancelled", "تم إلغاء الموعد"),
+        duration: 2500,
+      });
     },
   });
 
@@ -96,6 +116,14 @@ export default function MemberAppointments() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!user) return;
+    if (!formData.imam_id) {
+      toast({
+        title: t("Select an imam or staff member", "اختر إماماً أو موظفاً"),
+        variant: "destructive",
+        duration: 2500,
+      });
+      return;
+    }
 
     const selectedImam = imams.find(i => i.id === formData.imam_id);
     

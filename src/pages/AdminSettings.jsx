@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminSettings() {
   const [user, setUser] = useState(null);
@@ -36,6 +37,7 @@ export default function AdminSettings() {
   const [uploading, setUploading] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     full_name: "",
@@ -104,8 +106,12 @@ export default function AdminSettings() {
     mutationFn: (data) => updateCurrentUserProfile(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-      alert(t("Settings updated successfully!", "تم تحديث الإعدادات بنجاح!"));
+      toast({ title: t("Settings updated successfully!", "تم تحديث الإعدادات بنجاح!"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Update settings error", error);
+      toast({ title: t("Could not update settings", "تعذر تحديث الإعدادات"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const updateAppSettingsMutation = useMutation({
@@ -129,8 +135,12 @@ export default function AdminSettings() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appSettings'] });
-      alert(t("Gamification settings updated!", "تم تحديث إعدادات التلعيب!"));
+      toast({ title: t("Gamification settings updated!", "تم تحديث إعدادات التلعيب!"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Update gamification setting error", error);
+      toast({ title: t("Could not update gamification", "تعذر تحديث التلعيب"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const toggleGamification = () => {
@@ -148,6 +158,9 @@ export default function AdminSettings() {
       const url = await uploadPublicFile(file, "profile-images");
       setFormData({ ...formData, profile_image: url });
       await updateCurrentUserProfile({ profile_image: url });
+    } catch (error) {
+      console.error("Settings image upload failed:", error);
+      toast({ title: t("Failed to upload image", "فشل رفع الصورة"), variant: "destructive", duration: 3500 });
     } finally {
       setUploading(false);
     }
@@ -561,7 +574,7 @@ export default function AdminSettings() {
                     <p className="text-xs text-gray-600">{t("Your permission level", "مستوى صلاحياتك")}</p>
                   </div>
                   <Badge className="bg-red-600 text-white">
-                    {t("ADMIN", "مسؤول")}
+                    {(user?.role || "user").toUpperCase()}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-white rounded-lg">
@@ -569,8 +582,8 @@ export default function AdminSettings() {
                     <p className="font-semibold text-gray-900 text-sm">{t("Account Verified", "الحساب موثق")}</p>
                     <p className="text-xs text-gray-600">{t("Your account status", "حالة حسابك")}</p>
                   </div>
-                  <Badge className={user.verified ? "bg-green-600 text-white" : "bg-gray-400 text-white"}>
-                    {user.verified ? t("VERIFIED", "موثق") : t("UNVERIFIED", "غير موثق")}
+                  <Badge className={user?.emailVerified ? "bg-green-600 text-white" : "bg-gray-400 text-white"}>
+                    {user?.emailVerified ? t("VERIFIED", "موثق") : t("UNVERIFIED", "غير موثق")}
                   </Badge>
                 </div>
               </div>

@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
 import {
   Select,
   SelectContent,
@@ -33,6 +34,7 @@ export default function ImamAppointments() {
   const [adminNotes, setAdminNotes] = useState("");
   const [meetingLink, setMeetingLink] = useState("");
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -60,7 +62,20 @@ export default function ImamAppointments() {
       setSelectedAppointment(null);
       setAdminNotes("");
       setMeetingLink("");
+      toast({
+        title: t("Appointment updated", "تم تحديث الموعد"),
+        duration: 2500,
+      });
     },
+    onError: (error) => {
+      console.error("Update appointment error", error);
+      toast({
+        title: t("Could not update appointment", "تعذر تحديث الموعد"),
+        description: t("Please try again.", "يرجى المحاولة مرة أخرى."),
+        variant: "destructive",
+        duration: 4000,
+      });
+    }
   });
 
   const isRTL = language === "ar";

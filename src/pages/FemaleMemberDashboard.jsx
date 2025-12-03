@@ -123,6 +123,8 @@ export default function FemaleMemberDashboard() {
     return null;
   }
 
+  const firstName = user?.firstName || user?.full_name?.split(" ")[0] || user?.name || user?.email;
+
   return (
     <div className={`min-h-screen p-3 md:p-6 lg:p-8 ${isRTL ? 'rtl' : ''}`} dir={isRTL ? "rtl" : "ltr"}>
       <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
@@ -139,6 +141,9 @@ export default function FemaleMemberDashboard() {
             </div>
             <p className="text-pink-50 text-base md:text-lg mb-4 md:mb-6">
               {t("Welcome to Sisters Community Portal", "مرحباً بك في بوابة مجتمع الأخوات")}
+            </p>
+            <p className="text-pink-50 text-sm md:text-base mb-4">
+              {firstName ? t(`Welcome, ${firstName}`, `أهلاً ${firstName}`) : null}
             </p>
             <div className="flex flex-col sm:flex-row flex-wrap gap-2 md:gap-3">
               <Link to={createPageUrl("MemberEvents")}>

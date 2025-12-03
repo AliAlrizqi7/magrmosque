@@ -88,8 +88,12 @@ export default function FStaffVolunteering() {
       queryClient.invalidateQueries({ queryKey: ['femaleVolunteerOpportunities'] });
       setShowDialog(false);
       resetForm();
-      toast({ title: t("Opportunity created", "تم إنشاء الفرصة"), description: t("Saved successfully", "تم الحفظ بنجاح") });
+      toast({ title: t("Opportunity created", "تم إنشاء الفرصة"), description: t("Saved successfully", "تم الحفظ بنجاح"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Create volunteer opportunity error", error);
+      toast({ title: t("Could not create opportunity", "تعذر إنشاء الفرصة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const updateMutation = useMutation({
@@ -99,23 +103,36 @@ export default function FStaffVolunteering() {
       setShowDialog(false);
       setEditingOpportunity(null);
       resetForm();
-      toast({ title: t("Opportunity updated", "تم تحديث الفرصة"), description: t("Changes saved", "تم حفظ التغييرات") });
+      toast({ title: t("Opportunity updated", "تم تحديث الفرصة"), description: t("Changes saved", "تم حفظ التغييرات"), duration: 3000 });
     },
+    onError: (error) => {
+      console.error("Update volunteer opportunity error", error);
+      toast({ title: t("Could not update opportunity", "تعذر تحديث الفرصة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => deleteVolunteerOpportunity(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['femaleVolunteerOpportunities'] });
-      toast({ title: t("Deleted", "تم الحذف"), description: t("Opportunity removed", "تم حذف الفرصة") });
+      toast({ title: t("Deleted", "تم الحذف"), description: t("Opportunity removed", "تم حذف الفرصة"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Delete volunteer opportunity error", error);
+      toast({ title: t("Could not delete opportunity", "تعذر حذف الفرصة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const applicationMutation = useMutation({
     mutationFn: ({ id, status }) => updateVolunteerApplication(id, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['femaleVolunteerApplications'] });
+      toast({ title: t("Application updated", "تم تحديث الطلب"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Update volunteer application error", error);
+      toast({ title: t("Could not update application", "تعذر تحديث الطلب"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const resetForm = () => {

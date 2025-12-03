@@ -6,6 +6,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   sendEmailVerification,
+  User,
 } from "firebase/auth"
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore"
 import { auth, db, AppUser } from "@/firebase"
@@ -40,10 +41,14 @@ const clean = (obj: Record<string, any>) => Object.fromEntries(Object.entries(ob
 
 function defaultUserData({ email, displayName, preferred_language, extra }: DefaultArgs) {
   const nameFromEmail = email ? email.split("@")[0] : null
+  const [firstNamePart, ...restName] = (displayName || nameFromEmail || "").split(" ")
+  const lastNamePart = restName.join(" ") || null
   const base = {
     email: email || null,
     full_name: extra?.full_name ?? extra?.name ?? displayName ?? nameFromEmail ?? null,
     name: extra?.name ?? extra?.full_name ?? displayName ?? nameFromEmail ?? null,
+    firstName: extra?.firstName ?? (firstNamePart || null),
+    lastName: extra?.lastName ?? lastNamePart,
     phone: extra?.phone !== undefined ? extra.phone : undefined,
     role: extra?.role || "user",
     gender: extra?.gender ?? null,
@@ -69,7 +74,7 @@ function mapUser(uid: string, firebaseEmail: string | null, data: any): AppUser 
     full_name: safe.full_name ?? safe.name ?? null,
     name: safe.name ?? safe.full_name ?? null,
     phone: safe.phone ?? null,
-    role: safe.role || "user",
+    role: safe.role || "member",
     gender: safe.gender ?? null,
     preferred_language: safe.preferred_language || "en",
     profilePictureUrl: safe.profilePictureUrl || null,
@@ -80,12 +85,44 @@ function mapUser(uid: string, firebaseEmail: string | null, data: any): AppUser 
   }
 }
 
+export async function syncEmailVerificationStatus(): Promise<AppUser> {
+  const current = auth.currentUser
+  if (!current) throw new Error("No authenticated user")
+  await current.reload()
+  const data = await ensureUserDoc(current.uid, current.email, current.emailVerified)
+  return mapUser(current.uid, current.email, data)
+}
+
+const getActionCodeSettings = () => {
+  return {
+    url: "https://magrmosque.web.app/verify-email",
+    handleCodeInApp: false,
+  }
+}
+
+export async function sendVerificationEmail(targetUser?: User | null) {
+  const userToVerify = targetUser ?? auth.currentUser
+  if (!userToVerify) throw new Error("No authenticated user to verify")
+  const settings = getActionCodeSettings()
+  return sendEmailVerification(userToVerify, settings)
+}
+
+export async function resendVerificationEmail() {
+  const current = auth.currentUser
+  if (!current) throw new Error("No authenticated user")
+  return sendVerificationEmail(current)
+}
+
 async function ensureUserDoc(uid: string, email: string | null, emailVerified?: boolean) {
   try {
     const userRef = doc(db, "users", uid)
     let snap = await getDoc(userRef)
     if (!snap.exists()) {
-      const defaults = defaultUserData({ email, preferred_language: fallbackLang(), extra: { emailVerified } })
+      const defaults = defaultUserData({
+        email,
+        preferred_language: fallbackLang(),
+        extra: { emailVerified, role: "member" },
+      })
       await setDoc(userRef, defaults, { merge: true })
       snap = await getDoc(userRef)
       return snap.data() || {}
@@ -93,17 +130,22 @@ async function ensureUserDoc(uid: string, email: string | null, emailVerified?: 
 
     if (emailVerified !== undefined) {
       try {
-        await updateDoc(userRef, clean({
-          emailVerified,
-          lastLoginAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        }))
+        await updateDoc(userRef, clean({ emailVerified, lastLoginAt: serverTimestamp(), updatedAt: serverTimestamp() }))
         snap = await getDoc(userRef)
       } catch (error) {
         console.error("ensureUserDoc update error:", error)
       }
     }
-    return snap.data() || {}
+    const data = snap.data() || {}
+    data.role = data.role || "member"
+    data.firstName = data.firstName ?? (data.full_name ? (data.full_name as string).split(" ")[0] : null)
+    data.lastName =
+      data.lastName ??
+      (data.full_name && (data.full_name as string).split(" ").length > 1
+        ? (data.full_name as string).split(" ").slice(1).join(" ")
+        : null)
+    if (emailVerified) data.emailVerified = true
+    return data
   } catch (error) {
     console.error("ensureUserDoc error:", error)
     return {}
@@ -116,6 +158,13 @@ export function listenToAuthChanges(onUser: (user: AppUser | null) => void) {
       if (!firebaseUser) {
         onUser(null)
         return
+      }
+      if (!firebaseUser.emailVerified) {
+        try {
+          await firebaseUser.reload()
+        } catch (error) {
+          console.error("Auth reload error:", error)
+        }
       }
       let data = {}
       try {
@@ -156,7 +205,7 @@ export async function signupWithEmail(email: string, password: string, extra: Pr
   })
   await setDoc(userRef, defaults, { merge: true })
   try {
-    await sendEmailVerification(result.user)
+    await sendVerificationEmail(result.user)
   } catch (error) {
     console.error("Error sending verification email:", error)
   }

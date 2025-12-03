@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ImamInbox() {
   const [user, setUser] = useState(null);
@@ -25,6 +26,7 @@ export default function ImamInbox() {
   const [selectedMessage, setSelectedMessage] = useState(null);
   const [replyContent, setReplyContent] = useState("");
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -60,6 +62,19 @@ export default function ImamInbox() {
       setIsDialogOpen(false);
       setReplyContent("");
       setSelectedMessage(null);
+      toast({
+        title: t("Message sent", "تم إرسال الرسالة"),
+        duration: 3000,
+      });
+    },
+    onError: (error) => {
+      console.error("Send message error", error);
+      toast({
+        title: t("Could not send message", "تعذر إرسال الرسالة"),
+        description: t("Please try again later.", "يرجى المحاولة لاحقاً."),
+        variant: "destructive",
+        duration: 4000,
+      });
     },
   });
 

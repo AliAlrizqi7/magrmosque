@@ -69,8 +69,15 @@ function normalizeLectureData(data: LectureInput) {
 export async function fetchPublicLectures(limitCount?: number) {
   const constraints: any[] = [where("isPublic", "==", true), orderBy("scheduled_date", "asc")]
   if (limitCount) constraints.push(limit(limitCount))
-  const snapshot = await getDocs(query(lecturesRef, ...constraints))
-  return snapshot.docs.map(mapDoc)
+  try {
+    const snapshot = await getDocs(query(lecturesRef, ...constraints))
+    return snapshot.docs.map(mapDoc)
+  } catch (error) {
+    const base: any[] = [where("isPublic", "==", true)]
+    if (limitCount) base.push(limit(limitCount))
+    const fallbackSnapshot = await getDocs(query(lecturesRef, ...base))
+    return fallbackSnapshot.docs.map(mapDoc)
+  }
 }
 
 export async function fetchAllLectures(limitCount?: number) {
@@ -96,7 +103,7 @@ export async function createLecture(data: LectureInput, currentUserId: string) {
     series_id: data.series_id || null,
     series_order: data.series_order ?? null,
     resources: data.resources || [],
-    status: data.status || "scheduled",
+    status: data.status || "published",
     featured: data.featured ?? false,
     isPublic: data.isPublic !== undefined ? data.isPublic : true,
     createdBy: currentUserId,

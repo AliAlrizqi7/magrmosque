@@ -34,6 +34,7 @@ import BulkSessionManager from "../components/halaqa/BulkSessionManager";
 import QuranProgressMap from "../components/halaqa/QuranProgressMap";
 import CertificateGenerator from "../components/halaqa/CertificateGenerator";
 import HomeworkManager from "../components/halaqa/HomeworkManager";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ImamHalaqa() {
   const [user, setUser] = useState(null);
@@ -75,6 +76,7 @@ export default function ImamHalaqa() {
   const [showPendingPlansDialog, setShowPendingPlansDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [reviewFeedback, setReviewFeedback] = useState("");
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -215,7 +217,7 @@ export default function ImamHalaqa() {
         student_id: "", start_date: "", end_date: "", time: "", duration_minutes: 30,
         session_type: "memorization", recurrence_pattern: "weekly", days_of_week: []
       });
-      alert(t("Recurring sessions scheduled successfully", "جلسات متكررة تم جدولتها بنجاح"));
+      toast({ title: t("Recurring sessions scheduled successfully", "جلسات متكررة تم جدولتها بنجاح"), duration: 3000 });
     },
   });
 
@@ -323,7 +325,7 @@ export default function ImamHalaqa() {
       await updateMutation.mutateAsync({ id: selectedSession.id, data: { audio_recording_url: file_url } });
       setSelectedSession(prev => ({ ...prev, audio_recording_url: file_url }));
     } catch (error) {
-      alert(t("Failed to upload audio recording", "فشل رفع التسجيل الصوتي"));
+      toast({ title: t("Failed to upload audio recording", "فشل رفع التسجيل الصوتي"), variant: "destructive", duration: 3500 });
     } finally {
       setUploadingAudio(false);
     }
@@ -359,7 +361,7 @@ export default function ImamHalaqa() {
   const handleRecurringSubmit = (e) => {
     e.preventDefault();
     if (recurringForm.days_of_week.length === 0) {
-      alert(t("Please select at least one day of the week.", "الرجاء اختيار يوم واحد على الأقل من أيام الأسبوع."));
+      toast({ title: t("Please select at least one day of the week.", "الرجاء اختيار يوم واحد على الأقل من أيام الأسبوع."), variant: "destructive", duration: 3000 });
       return;
     }
     createRecurringMutation.mutate(recurringForm);

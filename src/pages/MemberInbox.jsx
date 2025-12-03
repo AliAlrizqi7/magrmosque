@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function MemberInbox() {
   const [user, setUser] = useState(null);
@@ -33,6 +34,7 @@ export default function MemberInbox() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedMessage, setSelectedMessage] = useState(null);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     recipient_id: "",
@@ -81,6 +83,20 @@ export default function MemberInbox() {
       queryClient.invalidateQueries({ queryKey: ['sentMessages'] });
       setIsDialogOpen(false);
       setFormData({ recipient_id: "", subject: "", content: "" });
+      toast({
+        title: t("Message sent", "تم إرسال الرسالة"),
+        description: t("Your message has been delivered to the imam/staff.", "تم إرسال رسالتك إلى الإمام/الموظفين."),
+        duration: 3000,
+      });
+    },
+    onError: (error) => {
+      console.error("Send message error", error);
+      toast({
+        title: t("Could not send message", "تعذر إرسال الرسالة"),
+        description: t("Please try again or contact support.", "يرجى المحاولة مرة أخرى أو التواصل مع الدعم."),
+        variant: "destructive",
+        duration: 4000,
+      });
     },
   });
 
@@ -99,6 +115,14 @@ export default function MemberInbox() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!user) return;
+    if (!formData.recipient_id) {
+      toast({
+        title: t("Choose a recipient", "اختر مستلماً"),
+        variant: "destructive",
+        duration: 2500,
+      });
+      return;
+    }
 
     const selectedRecipient = imams.find(i => i.id === formData.recipient_id);
     

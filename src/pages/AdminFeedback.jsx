@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function AdminFeedback() {
   const [user, setUser] = useState(null);
@@ -41,6 +42,7 @@ export default function AdminFeedback() {
   const [filterCategory, setFilterCategory] = useState("all");
 
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -66,7 +68,12 @@ export default function AdminFeedback() {
       setShowResponseDialog(false);
       setResponse("");
       setSelectedFeedback(null);
+      toast({ title: t("Feedback updated", "تم تحديث الملاحظة"), duration: 2500 });
     },
+    onError: (error) => {
+      console.error("Update feedback error", error);
+      toast({ title: t("Could not update feedback", "تعذر تحديث الملاحظة"), variant: "destructive", duration: 3500 });
+    }
   });
 
   const isRTL = language === "ar";

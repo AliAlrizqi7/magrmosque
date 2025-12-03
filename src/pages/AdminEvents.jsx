@@ -111,7 +111,6 @@ export default function AdminEvents() {
     queryKey: ['adminEvents'],
     queryFn: () => fetchAllEvents(100),
   });
-  const allowedRoles = ["admin", "imam", "staff", "fstaff"];
 
   const bulkCreateMutation = useMutation({
     mutationFn: async (eventsData) => {
@@ -138,7 +137,7 @@ export default function AdminEvents() {
       queryClient.invalidateQueries({ queryKey: ['events'] });
 
       // TODO: sendEventNotifications(newEvent)
-      toast({ title: t("Event created", "تم إنشاء الفعالية"), description: t("Event created successfully!", "تم إنشاء الفعالية بنجاح!") });
+      toast({ title: t("Event created", "تم إنشاء الفعالية"), description: t("Event created successfully!", "تم إنشاء الفعالية بنجاح!"), duration: 3000, id: "event-success" });
 
       setIsDialogOpen(false);
       setEventToPublish(null);
@@ -147,7 +146,7 @@ export default function AdminEvents() {
     },
     onError: (error) => {
       console.error("Error creating event:", error);
-      toast({ variant: "destructive", title: t("Error", "خطأ"), description: t(`Failed to create event: ${error.message}`, `فشل إنشاء الفعالية: ${error.message}`) });
+      toast({ variant: "destructive", title: t("Error", "خطأ"), description: t(`Failed to create event: ${error.message}`, `فشل إنشاء الفعالية: ${error.message}`), duration: 3500, id: "event-error" });
     }
   });
 
@@ -161,11 +160,11 @@ export default function AdminEvents() {
       setIsDialogOpen(false);
       setEditingEvent(null);
       resetForm();
-      toast({ title: t("Event updated", "تم تحديث الفعالية"), description: t("Event updated successfully!", "تم تحديث الفعالية بنجاح!") });
+      toast({ title: t("Event updated", "تم تحديث الفعالية"), description: t("Event updated successfully!", "تم تحديث الفعالية بنجاح!"), duration: 3000, id: "event-success" });
     },
     onError: (error) => {
       console.error("Error updating event:", error);
-      toast({ variant: "destructive", title: t("Error", "خطأ"), description: t(`Failed to update event: ${error.message}`, `فشل تحديث الفعالية: ${error.message}`) });
+      toast({ variant: "destructive", title: t("Error", "خطأ"), description: t(`Failed to update event: ${error.message}`, `فشل تحديث الفعالية: ${error.message}`), duration: 3500, id: "event-error" });
     }
   });
 
@@ -173,11 +172,11 @@ export default function AdminEvents() {
     mutationFn: (id) => deleteEvent(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminEvents'] });
-      toast({ title: t("Event deleted", "تم حذف الفعالية"), description: t("Event deleted successfully!", "تم حذف الفعالية بنجاح!") });
+      toast({ title: t("Event deleted", "تم حذف الفعالية"), description: t("Event deleted successfully!", "تم حذف الفعالية بنجاح!"), duration: 3000, id: "event-success" });
     },
     onError: (error) => {
       console.error("Error deleting event:", error);
-      toast({ variant: "destructive", title: t("Error", "خطأ"), description: t(`Failed to delete event: ${error.message}`, `فشل حذف الفعالية: ${error.message}`) });
+      toast({ variant: "destructive", title: t("Error", "خطأ"), description: t(`Failed to delete event: ${error.message}`, `فشل حذف الفعالية: ${error.message}`), duration: 3500, id: "event-error" });
     }
   });
 
@@ -298,6 +297,13 @@ export default function AdminEvents() {
       setFormData(prev => ({ ...prev, flyer_url: url }));
     } catch (error) {
       console.error("Upload error:", error);
+      toast({
+        variant: "destructive",
+        title: t("Upload failed", "فشل الرفع"),
+        description: t("Flyer upload failed. Event was saved; you can edit and re-upload later.", "فشل رفع الملصق. تم حفظ الفعالية؛ يمكنك التعديل وإعادة الرفع لاحقاً."),
+        duration: 4000,
+        id: "event-upload-error",
+      });
     } finally {
       setUploadingFlyer(false);
     }
